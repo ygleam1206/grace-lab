@@ -7,6 +7,7 @@ on:
       - "public-site/public/**"
       - "public-site/app/**"
       - "public-site/components/**"
+      - "public-site/siteConfig.ts"
       - "public-site/postcss.config.mjs"
       - "public-site/next.config.js"
       - "public-site/package.json"

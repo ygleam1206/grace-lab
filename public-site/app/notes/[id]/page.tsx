@@ -3,6 +3,7 @@ import { ArrowLeft, FolderOpen, Calendar } from "lucide-react";
 import GlassCard from "@/components/GlassCard";
 import NoteSidebar from "@/components/NoteSidebar";
 import NoteToc from "@/components/NoteToc";
+import Comments from "@/components/Comments";
 import { previewOf } from "@/lib/utils";
 import notesData from "../../notes.json";
 import profileData from "../../profile.json";
@@ -98,6 +99,9 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
               dangerouslySetInnerHTML={{ __html: contentWithBasePath }}
             />
           </GlassCard>
+
+          {/* 正文下方的留言区：按文章 id 绑定一个讨论串 */}
+          <Comments term={`notes/${note.id}`} />
         </div>
 
         {/* 右 1/4：作者 + 简介 + 目录 + 时间线；桌面下固定在视口内单独滚动 */}

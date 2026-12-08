@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import NoteToc from "@/components/NoteToc";
+import SiteVisits from "@/components/SiteVisits";
 
 export interface SidebarProfile {
   avatar: string;
@@ -90,6 +91,12 @@ export default function NoteSidebar({
           <div className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-white/45">发布时间</dt>
             <dd className="text-white/85">{latest ? formatDay(latest.created_at) : "—"}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-white/45">站点访问</dt>
+            <dd className="text-white/85 tabular-nums">
+              <SiteVisits />
+            </dd>
           </div>
         </dl>
       </DeepCard>

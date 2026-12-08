@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import SiteVisits from "@/components/SiteVisits";
+
 interface SiteMetaNote {
   created_at: string;
   updated_at: string;
@@ -17,11 +20,12 @@ export default function SiteMeta({ notes, categoryCount }: SiteMetaProps) {
   const since = notes.length > 0 ? toDate(notes.reduce((a, b) => (a.created_at < b.created_at ? a : b)).created_at) : "--";
   const lastUpdated = notes.length > 0 ? toDate(notes.reduce((a, b) => (a.updated_at > b.updated_at ? a : b)).updated_at) : "--";
 
-  const rows = [
+  const rows: { label: string; value: ReactNode }[] = [
     { label: "建站时间", value: since },
     { label: "文章总数", value: String(notes.length).padStart(2, "0") },
     { label: "分类", value: String(categoryCount).padStart(2, "0") },
     { label: "最近更新", value: lastUpdated },
+    { label: "访问次数", value: <SiteVisits /> },
   ];
 
   return (
