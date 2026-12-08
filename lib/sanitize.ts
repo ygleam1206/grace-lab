@@ -22,7 +22,8 @@ export function sanitizeNoteContent(html: string): string {
     ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      img: ["src", "alt", "title"],
+      // data-cover：标记这张图作为首页文章卡片封面，保存时不能丢
+      img: ["src", "alt", "title", "data-cover"],
       span: ["style"],
       mark: ["style", "data-color"],
       p: ["style"],

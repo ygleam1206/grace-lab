@@ -49,10 +49,18 @@ function getGradient(name: string) {
   return GRADIENTS[Math.abs(hash) % GRADIENTS.length];
 }
 
-// 笔记无独立封面：优先取正文第一张上传图片，其次借分类封面
+// 笔记无独立封面：优先用正文里标了 data-cover 的图片（作者指定的封面），
+// 其次第一张上传图，再次借分类封面
 function extractCover(note: Note, categories: Category[], basePath: string): string | null {
-  const match = note.content.match(/\/uploads\/([^\s"'<>)]+\.(?:jpg|jpeg|png|gif|webp|svg))/i);
-  if (match) return `${basePath}/uploads/${match[1]}`;
+  const imgs = note.content.match(/<img\b[^>]*>/gi) || [];
+  const pick = (tag?: string) => {
+    const file = tag?.match(/\/uploads\/([^\s"'<>)]+)/i)?.[1];
+    return file ? `${basePath}/uploads/${file}` : null;
+  };
+  const fromMarked = pick(imgs.find((tag) => /data-cover/i.test(tag)));
+  if (fromMarked) return fromMarked;
+  const fromFirst = pick(imgs.find((tag) => /\/uploads\//i.test(tag)));
+  if (fromFirst) return fromFirst;
   const cat = categories.find((c) => c.name === note.category);
   if (cat?.cover_image) return `${basePath}/uploads/${cat.cover_image}`;
   return null;
