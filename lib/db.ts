@@ -86,18 +86,34 @@ function initTables(db: Database.Database) {
     );
 
     -- 个人资料（About 页）：只有一行，id 固定为 1
-    -- avatar 存 uploads 目录下的文件名，bio 为个人简介，signature 为个性签名
+    -- avatar / wechat_qr 存 uploads 目录下的文件名，bio 为个人简介，signature 为个性签名
+    -- github_url / email / location 是 About 页社交图标点开后的信息
     CREATE TABLE IF NOT EXISTS profile (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       avatar TEXT DEFAULT '',
       bio TEXT DEFAULT '',
       signature TEXT DEFAULT '',
+      github_url TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      location TEXT DEFAULT '',
+      wechat_qr TEXT DEFAULT '',
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `);
 
   // 保证 About 页永远有一行可读可写的资料
   db.prepare("INSERT OR IGNORE INTO profile (id) VALUES (1)").run();
+
+  // 老库补列：社交信息与微信二维码（CREATE TABLE 只对新建的库生效）
+  {
+    const cols = db.prepare("PRAGMA table_info(profile)").all() as { name: string }[];
+    const existing = new Set(cols.map((c) => c.name));
+    for (const name of ["github_url", "email", "location", "wechat_qr"]) {
+      if (!existing.has(name)) {
+        db.exec(`ALTER TABLE profile ADD COLUMN ${name} TEXT DEFAULT ''`);
+      }
+    }
+  }
 
   // 迁移：如果 study_records 缺少 task_id 列，则添加并迁移数据
   try {
