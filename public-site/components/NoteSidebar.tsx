@@ -59,6 +59,10 @@ export default function NoteSidebar({
   const avatar = profile?.avatar || "";
   // 侧栏时间显示「这一篇」的：发布时间固定不变，更新时间随每次编辑刷新
   const current = notes.find((note) => note.id === currentId);
+  // 往期只列最近 6 篇，文章变多后侧栏不会拉成一长条，看全量走下面的「查看全部」
+  const recent = [...notes]
+    .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""))
+    .slice(0, 6);
 
   return (
     <aside className="flex flex-col gap-4">
@@ -124,7 +128,7 @@ export default function NoteSidebar({
       <DeepCard>
         <p className="mb-4 text-[11px] tracking-[0.3em] text-white/45">往期文章</p>
         <ol className="relative ml-1 space-y-4 border-l border-white/15 pl-4">
-          {notes.map((note) => {
+          {recent.map((note) => {
             const active = note.id === currentId;
             return (
               <li key={note.id} className="relative">
