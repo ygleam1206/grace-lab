@@ -118,30 +118,55 @@ if (fs.existsSync(HERO_SRC)) {
   console.log("   复制 hero 图片: 1 张");
 }
 
-// 导出个人资料（About 页）：主站 profile 单行表 + 头像文件
-let profile = { avatar: "", bio: "", signature: "" };
+// 导出个人资料（About 页）：主站 profile 单行表 + 头像 / 微信二维码文件
+let profile = {
+  avatar: "",
+  bio: "",
+  signature: "",
+  github_url: "",
+  email: "",
+  location: "",
+  wechat_qr: "",
+};
 try {
   const row = db
-    .prepare("SELECT avatar, bio, signature FROM profile WHERE id = 1")
+    .prepare(
+      "SELECT avatar, bio, signature, github_url, email, location, wechat_qr FROM profile WHERE id = 1"
+    )
     .get();
-  if (row) profile = { avatar: row.avatar || "", bio: row.bio || "", signature: row.signature || "" };
+  if (row) {
+    profile = {
+      avatar: row.avatar || "",
+      bio: row.bio || "",
+      signature: row.signature || "",
+      github_url: row.github_url || "",
+      email: row.email || "",
+      location: row.location || "",
+      wechat_qr: row.wechat_qr || "",
+    };
+  }
 } catch {
   console.warn("   ⚠️  数据库里还没有 profile 表，About 页按空资料导出");
 }
 
-if (profile.avatar) {
-  const avatarSrc = path.join(UPLOAD_DIR, profile.avatar);
-  if (fs.existsSync(avatarSrc)) {
-    fs.copyFileSync(avatarSrc, path.join(EXPORT_UPLOADS_DIR, profile.avatar));
+for (const field of ["avatar", "wechat_qr"]) {
+  if (!profile[field]) continue;
+  const src = path.join(UPLOAD_DIR, profile[field]);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join(EXPORT_UPLOADS_DIR, profile[field]));
   } else {
-    // 头像文件丢了就别指望线上能显示，按空头像导出
-    console.warn(`   ⚠️  头像文件不存在: ${profile.avatar}`);
-    profile.avatar = "";
+    // 文件丢了就别指望线上能显示，按空值导出
+    console.warn(`   ⚠️  ${field === "avatar" ? "头像" : "微信二维码"}文件不存在: ${profile[field]}`);
+    profile[field] = "";
   }
 }
 
 console.log(
-  `   个人资料: 头像${profile.avatar ? " 1 张" : "（空）"}, 简介${profile.bio ? "有" : "空"}, 签名${profile.signature ? "有" : "空"}`
+  `   个人资料: 头像${profile.avatar ? " 1 张" : "（空）"}, 简介${profile.bio ? "有" : "空"}, 签名${
+    profile.signature ? "有" : "空"
+  }, GitHub${profile.github_url ? "有" : "空"}, 邮箱${profile.email ? "有" : "空"}, 位置${
+    profile.location ? "有" : "空"
+  }, 二维码${profile.wechat_qr ? " 1 张" : "（空）"}`
 );
 
 // 同步照片墙：以主应用 public/photos 为源，复制到静态站的本地预览目录
