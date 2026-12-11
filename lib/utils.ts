@@ -71,7 +71,9 @@ export function previewOf(summary: string | undefined, content: string, maxLen =
  * 格式化日期
  */
 export function formatDate(dateStr: string): string {
-  const d = new Date(dateStr);
+  // 库里存的是 "2026-11-18 08:18:41"，直接 new Date 在 Safari 会得到 Invalid Date
+  const d = new Date(dateStr.replace(" ", "T"));
+  if (Number.isNaN(d.getTime())) return dateStr.slice(0, 10);
   return d.toLocaleDateString("zh-CN", {
     year: "numeric",
     month: "2-digit",

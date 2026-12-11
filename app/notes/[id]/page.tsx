@@ -58,6 +58,7 @@ export default function NoteDetailPage() {
             id: item.id,
             title: item.title,
             created_at: item.created_at,
+            updated_at: item.updated_at,
           }))
           .sort(
             (a, b) =>

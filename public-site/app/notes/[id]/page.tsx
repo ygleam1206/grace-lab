@@ -4,7 +4,7 @@ import GlassCard from "@/components/GlassCard";
 import NoteSidebar from "@/components/NoteSidebar";
 import NoteToc from "@/components/NoteToc";
 import Comments from "@/components/Comments";
-import { previewOf } from "@/lib/utils";
+import { formatDate, previewOf } from "@/lib/utils";
 import notesData from "../../notes.json";
 import profileData from "../../profile.json";
 
@@ -31,7 +31,12 @@ const timeline = [...notes]
       new Date(b.created_at.replace(" ", "T")).getTime() -
       new Date(a.created_at.replace(" ", "T")).getTime()
   )
-  .map((note) => ({ id: note.id, title: note.title, created_at: note.created_at }));
+  .map((note) => ({
+    id: note.id,
+    title: note.title,
+    created_at: note.created_at,
+    updated_at: note.updated_at,
+  }));
 
 function getNote(id: string): Note | undefined {
   return notes.find((n) => n.id === Number(id));
@@ -81,7 +86,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
                   </span>
                 )}
                 <span className="flex items-center gap-1">
-                  <Calendar size={14} /> {new Date(note.created_at.replace(" ", "T")).toLocaleDateString("zh-CN")}
+                  <Calendar size={14} /> {formatDate(note.created_at)}
                 </span>
               </div>
             </div>

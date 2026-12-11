@@ -13,6 +13,7 @@ export interface SidebarNote {
   id: number;
   title: string;
   created_at: string;
+  updated_at: string;
 }
 
 interface NoteSidebarProps {
@@ -56,7 +57,8 @@ export default function NoteSidebar({
 }: NoteSidebarProps) {
   const bio = (profile?.bio || "").trim();
   const avatar = profile?.avatar || "";
-  const latest = notes[0];
+  // 侧栏时间显示「这一篇」的：发布时间固定不变，更新时间随每次编辑刷新
+  const current = notes.find((note) => note.id === currentId);
 
   return (
     <aside className="flex flex-col gap-4">
@@ -90,7 +92,11 @@ export default function NoteSidebar({
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-white/45">发布时间</dt>
-            <dd className="text-white/85">{latest ? formatDay(latest.created_at) : "—"}</dd>
+            <dd className="text-white/85">{current?.created_at ? formatDay(current.created_at) : "—"}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt className="shrink-0 text-white/45">更新时间</dt>
+            <dd className="text-white/85">{current?.updated_at ? formatDay(current.updated_at) : "—"}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt className="shrink-0 text-white/45">站点访问</dt>

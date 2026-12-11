@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Camera, Home } from "lucide-react";
+import { BookOpen, Camera, Home, UserRound } from "lucide-react";
 import profileData from "@/app/profile.json";
 
 const BASE_PATH = "/grace-lab";
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  // 窄屏用短文案，避免四个入口把导航挤爆
+  short?: string;
+  icon: typeof Home;
+};
+
+const navItems: NavItem[] = [
   { href: "/", label: "Home", icon: Home },
   { href: "/notes", label: "Articles", icon: BookOpen },
   { href: "/photo", label: "Photo", icon: Camera },
+  { href: "/about", label: "About me", short: "About", icon: UserRound },
 ];
 
 export default function Navbar() {
@@ -32,7 +41,8 @@ export default function Navbar() {
             />
           </Link>
         )}
-        <Link href="/" className="text-lg sm:text-xl font-bold tracking-wide shrink-0">
+        {/* 窄屏只留头像：四个入口 + 站点名会挤出胶囊边界 */}
+        <Link href="/" className="hidden sm:inline text-lg sm:text-xl font-bold tracking-wide shrink-0">
           Grace Lab
         </Link>
       </div>
@@ -44,14 +54,21 @@ export default function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm transition-all ${
+              className={`flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-full text-xs sm:text-sm transition-all ${
                 active
                   ? "bg-white/25 font-semibold"
                   : "hover:bg-white/10"
               }`}
             >
               <Icon size={16} className="hidden sm:block" />
-              {item.label}
+              {item.short ? (
+                <>
+                  <span className="sm:hidden">{item.short}</span>
+                  <span className="hidden sm:inline">{item.label}</span>
+                </>
+              ) : (
+                item.label
+              )}
             </Link>
           );
         })}
