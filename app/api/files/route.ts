@@ -23,7 +23,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "请选择文件" }, { status: 400 });
   }
 
-  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`;
+  // 文件名里的空白会破坏 /uploads/ 资源的正则提取（静态站导出漏图），统一换成 -
+  const safeName = file.name.replace(/\s+/g, "-");
+  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
   const uploadDir = getUploadDir();
   const filePath = path.join(uploadDir, uniqueName);
 
