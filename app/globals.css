@@ -237,3 +237,32 @@ body {
 .tiptap img.ProseMirror-selectednode {
   outline: 2px solid #60a5fa;
 }
+/* 表格：列多时横向滚动，不撑破编辑器 */
+.tiptap .tableWrapper {
+  overflow-x: auto;
+}
+.tiptap table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.tiptap th,
+.tiptap td {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0.45em 0.7em;
+  vertical-align: top;
+  position: relative;
+  min-width: 3.5rem;
+}
+.tiptap th {
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+}
+/* 光标所在的单元格给一点底色，方便定位 */
+.tiptap .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(96, 165, 250, 0.16);
+  pointer-events: none;
+}

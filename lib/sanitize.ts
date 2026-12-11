@@ -4,6 +4,8 @@ const COLOR_RE = /^#[0-9a-f]{3,8}$/i;
 const RGB_RE = /^rgba?\([\d\s.,%]+\)$/i;
 const COLOR_NAME_RE = /^[a-z]+$/i;
 const FONT_SIZE_RE = /^\d+(\.\d+)?(px|pt|em|rem|%)$/i;
+// 表格列宽：Tiptap / 从 Word 粘贴都会用 px 表达
+const PX_RE = /^\d+(\.\d+)?px$/i;
 
 /**
  * 清理笔记富文本内容（保存时在服务端执行）。
@@ -18,7 +20,7 @@ export function sanitizeNoteContent(html: string): string {
       "blockquote", "ul", "ol", "li",
       "a", "img", "code", "pre", "hr",
       "span", "mark",
-      "table", "thead", "tbody", "tr", "th", "td",
+      "table", "colgroup", "col", "thead", "tbody", "tr", "th", "td",
     ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
@@ -35,8 +37,12 @@ export function sanitizeNoteContent(html: string): string {
       h6: ["style"],
       pre: ["class"],
       code: ["class"],
-      th: ["colspan", "rowspan"],
-      td: ["colspan", "rowspan"],
+      // 表格：保留合并单元格与列宽，否则粘进来的表格会挤成一团
+      table: ["style"],
+      colgroup: ["style"],
+      col: ["style", "span"],
+      th: ["colspan", "rowspan", "colwidth", "style"],
+      td: ["colspan", "rowspan", "colwidth", "style"],
     },
     allowedStyles: {
       span: {
@@ -56,6 +62,11 @@ export function sanitizeNoteContent(html: string): string {
       h4: { "font-size": [FONT_SIZE_RE] },
       h5: { "font-size": [FONT_SIZE_RE] },
       h6: { "font-size": [FONT_SIZE_RE] },
+      table: { "min-width": [PX_RE], width: [PX_RE] },
+      colgroup: { "min-width": [PX_RE], width: [PX_RE] },
+      col: { "min-width": [PX_RE], width: [PX_RE] },
+      th: { "min-width": [PX_RE], width: [PX_RE] },
+      td: { "min-width": [PX_RE], width: [PX_RE] },
     },
     allowedSchemes: ["http", "https", "mailto"],
     allowedSchemesByTag: { img: ["http", "https"] },

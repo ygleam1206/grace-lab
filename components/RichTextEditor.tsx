@@ -7,6 +7,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { Color } from "@tiptap/extension-color";
 import { Highlight } from "@tiptap/extension-highlight";
+import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { InlineStyles, BlockStyles } from "@/lib/tiptap-inline-styles";
 import {
   Bold,
@@ -26,6 +27,7 @@ import {
   Link2,
   Eraser,
   Highlighter,
+  Table2,
 } from "lucide-react";
 import { useRef, useState, useCallback } from "react";
 
@@ -73,6 +75,10 @@ const toolbarButtons: Array<{
 export default function RichTextEditor({ content, onChange }: RichTextEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [openTableMenu, setOpenTableMenu] = useState(false);
+  // 自定义表格尺寸（输入框用字符串，允许清空后再输入）
+  const [tableRows, setTableRows] = useState("3");
+  const [tableCols, setTableCols] = useState("3");
 
   const editor = useEditor({
     // 工具栏的激活态/字号/颜色依赖每次事务后的重新渲染
@@ -99,6 +105,11 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
         inline: false,
         allowBase64: false,
       }),
+      // 表格：单元格内仍可正常使用标题/列表/行内样式
+      Table.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
       Placeholder.configure({
         placeholder: "开始写笔记，或直接粘贴富文本内容...",
       }),
@@ -249,7 +260,46 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
       case "redo":
         chain.redo().run();
         break;
+      case "addRowBefore":
+        chain.addRowBefore().run();
+        break;
+      case "addRowAfter":
+        chain.addRowAfter().run();
+        break;
+      case "addColumnBefore":
+        chain.addColumnBefore().run();
+        break;
+      case "addColumnAfter":
+        chain.addColumnAfter().run();
+        break;
+      case "deleteRow":
+        chain.deleteRow().run();
+        break;
+      case "deleteColumn":
+        chain.deleteColumn().run();
+        break;
+      case "deleteTable":
+        chain.deleteTable().run();
+        break;
     }
+  };
+
+  // 表格菜单项：执行后收起面板
+  const runTableAction = (action: string) => {
+    handleAction(action);
+    setOpenTableMenu(false);
+  };
+
+  // 自定义尺寸插入表格：1~20 之间，留空按 1 处理
+  const dimOf = (value: string) => Math.min(20, Math.max(1, Number.parseInt(value, 10) || 1));
+  const insertCustomTable = () => {
+    if (!editor) return;
+    editor
+      .chain()
+      .focus()
+      .insertTable({ rows: dimOf(tableRows), cols: dimOf(tableCols), withHeaderRow: true })
+      .run();
+    setOpenTableMenu(false);
   };
 
   // 清除行内样式（颜色 / 背景色 / 字号）
@@ -300,11 +350,16 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
     fontSize?: string;
   };
   const currentFontSize = textStyleAttrs.fontSize || "";
+  const inTable = editor.isActive("table");
+  const tableMenuBtn =
+    "w-full text-left px-3 py-1.5 text-[13px] text-white/75 hover:bg-white/10 hover:text-white transition-colors";
 
   return (
-    <div className="border border-white/20 rounded-xl overflow-hidden bg-white/5">
-      {/* 工具栏 */}
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-white/10 bg-white/5">
+    // 不能用 overflow-hidden：sticky 相对最近的滚动容器定位，被裁剪容器包住就不动了；
+    // 圆角改由工具栏自己承担
+    <div className="border border-white/20 rounded-xl bg-white/5">
+      {/* 工具栏：写长文时吸在顶部导航栏下方，不用再往上翻 */}
+      <div className="sticky top-[56px] z-30 flex flex-wrap items-center gap-1 px-3 py-2 border-b border-white/10 rounded-t-xl bg-[#1a1430]/95 backdrop-blur-md shadow-lg shadow-black/20">
         {toolbarButtons.map((btn) => {
           const Icon = btn.icon;
           const active = isActive(btn.active, btn.attrs);
@@ -396,6 +451,104 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
         >
           <Eraser size={18} />
         </button>
+
+        <span className="w-px h-5 bg-white/15 mx-1" />
+
+        {/* 表格：插入与行列增删 */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setOpenTableMenu((v) => !v)}
+            className={`p-2 rounded-lg transition-colors ${
+              inTable || openTableMenu
+                ? "bg-white/20 text-white"
+                : "text-white/60 hover:bg-white/10 hover:text-white"
+            }`}
+            title="表格"
+          >
+            <Table2 size={18} />
+          </button>
+
+          {openTableMenu && (
+            <div className="absolute left-0 top-full mt-2 z-40 w-52 py-1 rounded-xl border border-white/15 bg-[#1a1430] shadow-xl overflow-hidden">
+              {/* 自定义尺寸：行 × 列 */}
+              <div className="px-3 pb-2 pt-1.5 border-b border-white/10">
+                <p className="mb-1.5 text-[11px] tracking-wider text-white/45">插入表格</p>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={tableRows}
+                    onChange={(e) => setTableRows(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        insertCustomTable();
+                      }
+                    }}
+                    aria-label="行数"
+                    placeholder="行"
+                    className="w-11 rounded-lg border border-white/20 bg-white/10 px-1.5 py-1 text-center text-[13px] text-white placeholder-white/35 focus:border-white/40 focus:outline-none"
+                  />
+                  <span className="text-xs text-white/40">×</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={tableCols}
+                    onChange={(e) => setTableCols(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        insertCustomTable();
+                      }
+                    }}
+                    aria-label="列数"
+                    placeholder="列"
+                    className="w-11 rounded-lg border border-white/20 bg-white/10 px-1.5 py-1 text-center text-[13px] text-white placeholder-white/35 focus:border-white/40 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={insertCustomTable}
+                    className="ml-auto rounded-lg bg-blue-500/30 px-2.5 py-1 text-[12px] text-white transition-colors hover:bg-blue-500/45"
+                  >
+                    插入
+                  </button>
+                </div>
+              </div>
+              {inTable && (
+                <>
+                  <div className="my-1 h-px bg-white/10" />
+                  <button type="button" onClick={() => runTableAction("addRowBefore")} className={tableMenuBtn}>
+                    上方插入行
+                  </button>
+                  <button type="button" onClick={() => runTableAction("addRowAfter")} className={tableMenuBtn}>
+                    下方插入行
+                  </button>
+                  <button type="button" onClick={() => runTableAction("addColumnBefore")} className={tableMenuBtn}>
+                    左侧插入列
+                  </button>
+                  <button type="button" onClick={() => runTableAction("addColumnAfter")} className={tableMenuBtn}>
+                    右侧插入列
+                  </button>
+                  <div className="my-1 h-px bg-white/10" />
+                  <button type="button" onClick={() => runTableAction("deleteRow")} className={tableMenuBtn}>
+                    删除当前行
+                  </button>
+                  <button type="button" onClick={() => runTableAction("deleteColumn")} className={tableMenuBtn}>
+                    删除当前列
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => runTableAction("deleteTable")}
+                    className="w-full text-left px-3 py-1.5 text-[13px] text-red-300 hover:bg-red-500/15 transition-colors"
+                  >
+                    删除表格
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         <span className="w-px h-5 bg-white/15 mx-1" />
 
