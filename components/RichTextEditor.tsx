@@ -28,6 +28,7 @@ import {
   Eraser,
   Highlighter,
   Table2,
+  Star,
 } from "lucide-react";
 import { useRef, useState, useCallback } from "react";
 
@@ -47,6 +48,23 @@ const FONT_SIZES = [
   { label: "28px", value: "28px" },
   { label: "36px", value: "36px" },
 ];
+
+// 首页封面靠正文图片上的 data-cover 标记指定（见 public-site/components/NoteFeed.tsx）。
+// Tiptap 的 Image 默认只认 src/alt/title，不显式声明这个属性的话，
+// 每次在编辑器里保存文章都会把标记丢掉，封面会悄悄退回正文第一张图。
+const CoverImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      "data-cover": {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-cover"),
+        renderHTML: (attributes) =>
+          attributes["data-cover"] ? { "data-cover": attributes["data-cover"] } : {},
+      },
+    };
+  },
+});
 
 // 工具栏按钮配置
 const toolbarButtons: Array<{
@@ -101,7 +119,7 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
       BlockStyles,
       Color,
       Highlight.configure({ multicolor: true }),
-      Image.configure({
+      CoverImage.configure({
         inline: false,
         allowBase64: false,
       }),
@@ -354,6 +372,33 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
   const tableMenuBtn =
     "w-full text-left px-3 py-1.5 text-[13px] text-white/75 hover:bg-white/10 hover:text-white transition-colors";
 
+  // 首页封面：选中某张正文图时才能设置，标记落在 img 的 data-cover 上（导出后静态站读取）
+  const imageSelected = editor.isActive("image");
+  const imageAttrs = editor.getAttributes("image") as { "data-cover"?: string | null };
+  const isCoverImage = imageSelected && !!imageAttrs["data-cover"];
+
+  const setCoverImage = () => {
+    if (!imageSelected) return;
+    const { state } = editor;
+    const targetPos = state.selection.from;
+    const { tr } = state;
+    state.doc.descendants((node, pos) => {
+      if (node.type.name !== "image") return;
+      const marked = !!node.attrs["data-cover"];
+      if (pos === targetPos) {
+        // 再点一次就是取消封面
+        const next = marked ? null : "1";
+        if (node.attrs["data-cover"] !== next) {
+          tr.setNodeMarkup(pos, undefined, { ...node.attrs, "data-cover": next });
+        }
+      } else if (marked) {
+        // 一篇文章只能有一张封面
+        tr.setNodeMarkup(pos, undefined, { ...node.attrs, "data-cover": null });
+      }
+    });
+    if (tr.docChanged) editor.view.dispatch(tr);
+  };
+
   return (
     // 不能用 overflow-hidden：sticky 相对最近的滚动容器定位，被裁剪容器包住就不动了；
     // 圆角改由工具栏自己承担
@@ -551,6 +596,23 @@ export default function RichTextEditor({ content, onChange }: RichTextEditorProp
         </div>
 
         <span className="w-px h-5 bg-white/15 mx-1" />
+
+        {/* 设为封面：只在点中正文图片时出现，避免工具栏常年多一个按钮 */}
+        {imageSelected && (
+          <button
+            type="button"
+            onClick={setCoverImage}
+            className={`flex items-center gap-1 px-2 py-2 rounded-lg transition-colors ${
+              isCoverImage
+                ? "text-yellow-300 bg-yellow-400/15"
+                : "text-white/60 hover:bg-white/10 hover:text-white"
+            }`}
+            title={isCoverImage ? "取消封面（保存后首页改用正文第一张图）" : "设为首页封面"}
+          >
+            <Star size={18} className={isCoverImage ? "fill-current" : ""} />
+            <span className="text-xs">封面</span>
+          </button>
+        )}
 
         {/* 图片上传按钮 */}
         <button

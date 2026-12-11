@@ -237,6 +237,11 @@ body {
 .tiptap img.ProseMirror-selectednode {
   outline: 2px solid #60a5fa;
 }
+/* 标了 data-cover 的图片就是首页封面，编辑器里描一圈金色方便确认 */
+.tiptap img[data-cover="1"] {
+  outline: 2px solid rgba(250, 204, 21, 0.75);
+  outline-offset: 2px;
+}
 /* 表格：列多时横向滚动，不撑破编辑器 */
 .tiptap .tableWrapper {
   overflow-x: auto;
